@@ -11,3 +11,80 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+// cuid => collision-resistant unique identifier (25 characters), also we can use uuid()
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  shortURLs ShortURL[]
+  sessions  Session[]
+
+  //index
+  @@index([email])
+  //map
+  @@map("users")
+}
+
+model Session {
+  id               String    @id @default(cuid())
+  userId           String
+  refreshTokenHash String    @unique
+  userAgent        String?
+  ipAddress        String?
+  expiredAt        DateTime
+  isRevoked        Boolean   @default(false)
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  // relation
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // index
+  @@index([userId])
+  @@index([expiredAt])
+  //map
+  @@map("sessions")
+}
+
+model ShortURL {
+  id          String   @id @default(cuid())
+  userId      String
+  originalURL String
+  shortCode   String   @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  //relation
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clickAnalytics ClickAnalytics[]
+
+  // index
+  // @@index([shortCode]) // as shortCode is unique, creating index on that field is not required
+  // map
+  @@map("short_urls") // gives a different table name in the actual database than its model name in our Prisma code.
+}
+
+model ClickAnalytics {
+  id         String   @id @default(cuid())
+  shortURLId String
+  clickedAt  DateTime @default(now())
+  ipAddress  String
+  userAgent  String
+  referrer   String
+  country    String
+
+  // relation
+  shortURL ShortURL @relation(fields: [shortURLId], references: [id], onDelete: Cascade)
+
+  // index
+  @@index([shortURLId])
+  @@index([clickedAt])
+  // map
+  @@map("click_analytics")
+}

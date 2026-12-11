@@ -14,7 +14,12 @@ const envSchema = z.object({
     ]),
     PORT: z.coerce.number(),
     FRONTEND_URL: z.url(),
-    DB_URL: z.url()
+    DB_URL: z.url(),
+    SALT_ROUNDS: z.coerce.number(),
+    ACCESS_TOKEN_SECRET: z.string(),
+    ACCESS_TOKEN_EXPIRES_IN: z.string(),
+    REFRESH_TOKEN_SECRET: z.string(),
+    REFRESH_TOKEN_EXPIRES_IN: z.string()
 });
 
 const parsedSchema = envSchema.safeParse(process.env);

@@ -42,6 +42,10 @@ app.get("/health-check", (_req: Request, res: Response) => {
     });
 });
 
+import authRouter from "./modules/auth/auth.route.js";
+
+app.use("/api/v1/auth", authRouter);
+
 
 // global error handler
 app.use(globalErrorHandler);
