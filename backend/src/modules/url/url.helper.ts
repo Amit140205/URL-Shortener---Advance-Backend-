@@ -1,23 +1,38 @@
 import { env } from "../../config/env.config.js";
-import crypto from "crypto";
+import { customAlphabet } from "nanoid";
+// import crypto from "crypto";
+// import { nanoid } from "nanoid";
 
 // Math.random() is not designed for security-sensitive randomness.
 
-// crypto.randomInt() uses a cryptographically secure pseudorandom 
-// number generator (CSPRNG), making its output much 
+// crypto.randomInt() uses a cryptographically secure pseudorandom
+// number generator (CSPRNG), making its output much
 // harder to predict. (Each byte can have a value between: 0 - 255 )
 
 const characters = env.SHORT_CODE_CHARACTERS;
-const length = env.SHORT_CODE_LENGTH;
+const length = env.SHORT_CODE_LENGTH || 8;
+
+// using nanoid
+const createId = customAlphabet(
+    characters,
+    length
+);
 
 export const createShortCode = (): string => {
-    let shortCode = "";
+    // custom short code generator
+    // let shortCode = "";
 
-    for (let i = 0; i < length; i++) {
-        const randomIndex = crypto.randomInt(characters.length);
+    // for (let i = 0; i < length; i++) {
+    //     const randomIndex = crypto.randomInt(characters.length);
 
-        shortCode += characters[randomIndex];
-    }
+    //     shortCode += characters[randomIndex];
+    // }
 
-    return shortCode;
+    // return shortCode;
+
+    // using nanoid
+    // return nanoid(length);
+
+    // or better version
+    return createId();
 };

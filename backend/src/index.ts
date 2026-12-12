@@ -1,12 +1,33 @@
 import { app } from "./app.js";
 import { env } from "./config/env.config.js";
 import { logger } from "./config/logger.config.js";
+import prisma from "./config/prisma.config.js";
+import { redis } from "./config/redis.config.js";
 
 const PORT = env.PORT;
 
-const server = app.listen(PORT, () => {
-    logger.info(`Server running on port ${PORT}`);
-});
+let server: ReturnType<typeof app.listen>;
+
+const startServer = async () => {
+    try {
+        await redis.connect();
+
+        server = app.listen(PORT, () => {
+            logger.info(`Server running on port ${PORT}`);
+        });
+    } catch (error) {
+        logger.error(error);
+
+        await Promise.allSettled([
+            prisma.$disconnect(),
+            redis.quit()
+        ]);
+
+        process.exit(1);
+    }
+};
+
+startServer();
 
 // graceful shutdown
 let isShutdown: boolean = false;
@@ -20,7 +41,10 @@ const gracefulShutdown = async (signal: string) => {
 
     server.close(async () => {
         try {
-            await Promise.all([]);
+            await Promise.allSettled([
+                prisma.$disconnect(),
+                redis.quit()
+            ]);
 
             logger.info("Database disconnected");
             logger.info("Redis disconnected");
@@ -30,13 +54,13 @@ const gracefulShutdown = async (signal: string) => {
             logger.error(error);
             process.exit(1);
         }
-    })
-}
+    });
+};
 
 // SIGINT
 process.on("SIGINT", () => gracefulShutdown("SIGINT"));
 // SIGTERM
-process.on("SIGKILL", () => gracefulShutdown("SIGTERM"));
+process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
 
 // uncaught exception
 process.on("uncaughtException", (error) => {

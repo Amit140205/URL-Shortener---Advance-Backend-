@@ -21,7 +21,9 @@ const envSchema = z.object({
     REFRESH_TOKEN_SECRET: z.string(),
     REFRESH_TOKEN_EXPIRES_IN: z.string(),
     SHORT_CODE_CHARACTERS: z.string(),
-    SHORT_CODE_LENGTH: z.coerce.number()
+    SHORT_CODE_LENGTH: z.coerce.number(),
+    REDIS_HOST: z.string(),
+    REDIS_PORT: z.coerce.number()
 });
 
 const parsedSchema = envSchema.safeParse(process.env);
