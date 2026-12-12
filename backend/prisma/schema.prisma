@@ -25,7 +25,7 @@ model User {
   sessions  Session[]
 
   //index
-  @@index([email])
+  // @@index([email])
   //map
   @@map("users")
 }

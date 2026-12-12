@@ -19,7 +19,9 @@ const envSchema = z.object({
     ACCESS_TOKEN_SECRET: z.string(),
     ACCESS_TOKEN_EXPIRES_IN: z.string(),
     REFRESH_TOKEN_SECRET: z.string(),
-    REFRESH_TOKEN_EXPIRES_IN: z.string()
+    REFRESH_TOKEN_EXPIRES_IN: z.string(),
+    SHORT_CODE_CHARACTERS: z.string(),
+    SHORT_CODE_LENGTH: z.coerce.number()
 });
 
 const parsedSchema = envSchema.safeParse(process.env);

@@ -25,4 +25,8 @@ router.route("/refresh-token").post(
     authController.refreshSessionController
 );
 
+router.route("/logout").post(authController.logoutController);
+
+router.route("/logout-all").post(authenticationMiddleware, authController.logoutAllController);
+
 export default router;

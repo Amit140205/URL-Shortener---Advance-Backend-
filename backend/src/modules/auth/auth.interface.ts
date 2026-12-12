@@ -14,7 +14,9 @@ export interface IAuthRepository {
 
     findSessionBySessionIdAndUserId(sessionId: string, userId: string): Promise<Session | null>;
 
-    revokeAllUserSession(userId: string): Promise<void>;
+    revokeAllUserSession(userId: string): Promise<boolean>;
+
+    revokeSession(userId: string, sessionId: string): Promise<boolean>;
 
     updateSession(sessionId: string, userId: string, oldRefreshTokenHash: string, data: {
         refreshTokenHash: string;

@@ -66,16 +66,35 @@ export class AuthRepository implements IAuthRepository {
         });
     }
 
-    async revokeAllUserSession(userId: string): Promise<void> {
-        await prisma.session.updateMany({
+    async revokeAllUserSession(userId: string): Promise<boolean> {
+        const result = await prisma.session.updateMany({
             where: {
-                userId
+                userId,
+                isRevoked: false
             },
             data: {
                 isRevoked: true,
                 revokedAt: new Date()
             }
         });
+
+        return result.count > 0;
+    }
+
+    async revokeSession(userId: string, sessionId: string): Promise<boolean> {
+        const result = await prisma.session.updateMany({
+            where: {
+                id: sessionId,
+                userId,
+                isRevoked: false
+            },
+            data: {
+                isRevoked: true,
+                revokedAt: new Date()
+            }
+        });
+
+        return result.count === 1;
     }
 
     async updateSession(sessionId: string, userId: string, oldRefreshTokenHash: string,

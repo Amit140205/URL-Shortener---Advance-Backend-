@@ -1,0 +1,6 @@
+import { authRepository } from "../auth/auth.container.js";
+import { URLRepository } from "./url.repository.js";
+import { URLService } from "./url.service.js";
+
+const urlRepository = new URLRepository();
+export const urlService = new URLService(urlRepository, authRepository);

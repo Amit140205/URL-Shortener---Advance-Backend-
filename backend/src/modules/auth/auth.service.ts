@@ -173,4 +173,33 @@ export class AuthService {
             refreshToken: newRefreshToken
         };
     }
+
+    async logout(refreshToken: string): Promise<void> {
+        if (!refreshToken) {
+            throw new AppError(401, "Refresh token missing");
+        }
+
+        let decoded: JWTVerifyResponsePayload;
+        try {
+            decoded = verifyRefreshToken(refreshToken);
+        } catch (error) {
+            throw new AppError(401, "Invalid or expired token");
+        }
+
+        if (!decoded.userId || !decoded.sessionId) {
+            throw new AppError(401, "Invalid token payload");
+        }
+
+        const { userId, sessionId } = decoded;
+
+        const result = await this.authRepo.revokeSession(userId, sessionId);
+
+        if (!result) {
+            throw new AppError(401, "Invalid or already logged out session");
+        }
+    }
+
+    async logoutAll(userId: string): Promise<boolean> {
+        return await this.authRepo.revokeAllUserSession(userId);
+    }
 }
