@@ -1,7 +1,7 @@
 import { ShortURL } from "../../../generated/prisma/index.js";
 import prisma from "../../config/prisma.config.js";
 import { IURLRepository } from "./url.interface.js";
-import { CreateShortURLType, URLResponseType } from "./url.type.js";
+import { CreateShortURLType, UpdateShortURLType, URLResponseType } from "./url.type.js";
 
 export class URLRepository implements IURLRepository {
     async createShortURL(data: CreateShortURLType): Promise<URLResponseType> {
@@ -23,5 +23,19 @@ export class URLRepository implements IURLRepository {
                 shortCode
             }
         });
+    }
+
+    async updateShortURL(data: UpdateShortURLType): Promise<any> {
+        const shortURL = await prisma.shortURL.updateMany({
+            where: {
+                userId: data.userId,
+                shortCode: data.oldShortCode
+            },
+            data: {
+                shortCode: data.newShortCode
+            }
+        });
+        
+        return shortURL.count === 1;
     }
 }

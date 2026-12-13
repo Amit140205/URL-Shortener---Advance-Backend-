@@ -17,4 +17,10 @@ router.route("/:shortCode").get(
     urlController.redirectToOriginalURL
 );
 
+router.route("/update-shortURL/:shortCode").patch(
+    authenticationMiddleware,
+    validate(shortCodeParamsSchema, "params"),
+    urlController.updateShortURLController
+);
+
 export default router;

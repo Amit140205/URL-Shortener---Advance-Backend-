@@ -11,3 +11,9 @@ export type URLResponseType = {
     shortCode: string;
     createdAt: Date;
 };
+
+export type UpdateShortURLType = {
+    userId: string;
+    oldShortCode: string;
+    newShortCode: string;
+}

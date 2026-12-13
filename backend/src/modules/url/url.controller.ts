@@ -26,6 +26,19 @@ class URLController {
 
         return res.status(302).redirect(result.originalURL);
     });
+
+    updateShortURLController = catchAsync(async (req: Request, res: Response) => {
+        const { user } = req;
+        const { shortCode } = req.params;
+
+        const result = await this.urlService.updateShortURL(user as JWTPayload, shortCode as string);
+
+        sendResponse(res, 200, {
+            success: true,
+            message: "ShortURL updated successfully",
+            data: result
+        });
+    });
 }
 
 export const urlController = new URLController(urlService);

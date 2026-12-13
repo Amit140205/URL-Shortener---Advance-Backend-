@@ -1,5 +1,7 @@
 import { Prisma } from "../../../generated/prisma/index.js";
+import { logger } from "../../config/logger.config.js";
 import { AppError } from "../../shared/errors/AppError.js";
+import { deleteKey, getKey, getURLCacheKey, setKey } from "../../shared/services/cache/cache.service.js";
 import { JWTPayload } from "../../shared/types/types.js";
 import { IAuthRepository } from "../auth/auth.interface.js";
 import { createShortCode } from "./url.helper.js";
@@ -78,14 +80,84 @@ export class URLService {
     async getOriginalURLFromShortCode(shortCode: string): Promise<{
         originalURL: string;
     }> {
+        const cacheKey = getURLCacheKey(shortCode);
+
+        let originalURL: string | null = null;
+
+        try {
+            originalURL = await getKey(cacheKey);
+        } catch (error) {
+            logger.error(`Failed to GET cache: ${error}`);
+        }
+
+        if (originalURL) {
+            logger.info("CACHE HIT");
+            return {
+                originalURL
+            };
+        }
+
+        logger.info("CACHE MISS");
+
         const shortURL = await this.urlRepo.findByShortCode(shortCode);
 
         if (!shortURL) {
             throw new AppError(404, "Short URL not found");
         }
 
+        try {
+            await setKey(cacheKey, shortURL.originalURL, 600); // ttl = 10 mins
+        } catch (error) {
+            logger.error(`Failed to SET cache: ${error}`);
+        }
+
         return {
             originalURL: shortURL.originalURL
         };
+    }
+
+    async updateShortURL(user: JWTPayload, oldShortCode: string) {
+        const { userId, sessionId } = user;
+
+        const existingUser = await this.authRepo.findUserByUserIdAndSessionId(userId, sessionId);
+
+        if (!existingUser) {
+            throw new AppError(401, "Invalid or expired session");
+        }
+
+        for (let i = 0; i < MAX_RETRIES; i++) {
+            const newShortCode = createShortCode();
+
+            try {
+                const result = await this.urlRepo.updateShortURL({
+                    userId,
+                    oldShortCode,
+                    newShortCode
+                });
+
+                if (!result) {
+                    throw new AppError(404, "Short URL not found or user not authorized");
+                }
+
+                // invalidate the old cache
+                try {
+                    const cacheKey = getURLCacheKey(oldShortCode);
+                    await deleteKey(cacheKey);
+                } catch (error) {
+                    logger.error(`Failed to INVALIDATE cache: ${error}`);
+                }
+
+                return {
+                    shortCode: newShortCode
+                };
+            } catch (error) {
+                if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+                    continue;
+                }
+
+                throw error;
+            }
+        }
+        throw new AppError(409, "Unable to update short code. Please try again");
     }
 }
