@@ -9,7 +9,7 @@ import { sendResponse } from "./shared/utils/sendResponse.js";
 
 export const app = express();
 
-// app.set("trust proxy", 1); // only in production if we are using nginx, AWS etc as proxy server
+// app.set("trust proxy", 1); // only if we are using nginx, AWS etc as proxy server
 // otherwise express might identify the proxies IP address instead of actual client's IP address
 
 app.use(helmet());

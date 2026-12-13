@@ -4,15 +4,17 @@ import { urlService } from "./url.container.js";
 import { URLService } from "./url.service.js";
 import { sendResponse } from "../../shared/utils/sendResponse.js";
 import { JWTPayload } from "../../shared/types/types.js";
+// import { logger } from "../../config/logger.config.js";
+// import { analyticsService } from "../analytics/analytics.container.js";
+// import { AnalyticsService } from "../analytics/analytics.service.js";
+import { analyticsQueue } from "../../shared/services/queues/analytics.queue.js";
 import { logger } from "../../config/logger.config.js";
-import { analyticsService } from "../analytics/analytics.container.js";
-import { AnalyticsService } from "../analytics/analytics.service.js";
 
 class URLController {
 
     constructor(
         private urlService: URLService,
-        private analyticsService: AnalyticsService
+        // private analyticsService: AnalyticsService
     ) { }
 
     createShortURLController = catchAsync(async (req: Request, res: Response) => {
@@ -30,16 +32,42 @@ class URLController {
         const { shortCode } = req.params;
         const result = await this.urlService.getOriginalURLFromShortCode(shortCode as string);
 
-        // click analytics (synchronous)
+        // record-analytics (synchronous)
+        // try {
+        //     await this.analyticsService.recordClick({
+        //         shortURLId: result.shortURLId,
+        //         ipAddress: req.ip as string,
+        //         userAgent: req.headers["user-agent"] as string,
+        //         referer: req.headers.referer as string
+        //     });
+        // } catch (error) {
+        //     logger.error(`Failed to record click analytics: ${error}`);
+        // }
+
+        // adding record-analytics job to analytics-queue (so that it does not block redirect functionality)
         try {
-            await this.analyticsService.recordClick({
-                shortURLId: result.shortURLId,
-                ipAddress: req.ip as string,
-                userAgent: req.headers["user-agent"] as string,
-                referer: req.headers.referer as string
-            });
+            await analyticsQueue.add(
+                "record-analytics",
+                {
+                    shortURLId: result.shortURLId,
+                    ipAddress: req.ip as string,
+                    userAgent: req.headers["user-agent"] as string,
+                    referer: req.headers.referer as string
+                },
+                {
+                    attempts: 3, // Maximum 3 processing attempts (initial attempt + 2 retries)
+                    backoff: {
+                        type: "exponential", // Retry delay increases, after each failure (approximately 1s, then 2s...)
+                        delay: 1000 // First retry waits 1 second
+                    },
+                    removeOnComplete: true,
+                    removeOnFail: {
+                        count: 1000
+                    }
+                }
+            );
         } catch (error) {
-            logger.error(`Failed to record click analytics: ${error}`);
+            logger.error(`Failed to enqueue record analytics job: ${error}`);
         }
 
         return res.status(302).redirect(result.originalURL);
@@ -59,4 +87,5 @@ class URLController {
     });
 }
 
-export const urlController = new URLController(urlService, analyticsService);
+// export const urlController = new URLController(urlService, analyticsService);
+export const urlController = new URLController(urlService);
