@@ -16,4 +16,9 @@ export type UpdateShortURLType = {
     userId: string;
     oldShortCode: string;
     newShortCode: string;
-}
+};
+
+export type ShortURLCachePayload = {
+    shortURLId: string;
+    originalURL: string;
+};

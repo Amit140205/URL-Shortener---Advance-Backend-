@@ -4,10 +4,16 @@ import { urlService } from "./url.container.js";
 import { URLService } from "./url.service.js";
 import { sendResponse } from "../../shared/utils/sendResponse.js";
 import { JWTPayload } from "../../shared/types/types.js";
+import { logger } from "../../config/logger.config.js";
+import { analyticsService } from "../analytics/analytics.container.js";
+import { AnalyticsService } from "../analytics/analytics.service.js";
 
 class URLController {
 
-    constructor(private urlService: URLService) { }
+    constructor(
+        private urlService: URLService,
+        private analyticsService: AnalyticsService
+    ) { }
 
     createShortURLController = catchAsync(async (req: Request, res: Response) => {
         const { user } = req;
@@ -23,6 +29,18 @@ class URLController {
     redirectToOriginalURL = catchAsync(async (req: Request, res: Response) => {
         const { shortCode } = req.params;
         const result = await this.urlService.getOriginalURLFromShortCode(shortCode as string);
+
+        // click analytics (synchronous)
+        try {
+            await this.analyticsService.recordClick({
+                shortURLId: result.shortURLId,
+                ipAddress: req.ip as string,
+                userAgent: req.headers["user-agent"] as string,
+                referer: req.headers.referer as string
+            });
+        } catch (error) {
+            logger.error(`Failed to record click analytics: ${error}`);
+        }
 
         return res.status(302).redirect(result.originalURL);
     });
@@ -41,4 +59,4 @@ class URLController {
     });
 }
 
-export const urlController = new URLController(urlService);
+export const urlController = new URLController(urlService, analyticsService);

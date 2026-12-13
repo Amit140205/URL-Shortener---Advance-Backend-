@@ -74,10 +74,10 @@ model ClickAnalytics {
   id         String   @id @default(cuid())
   shortURLId String
   clickedAt  DateTime @default(now())
-  ipAddress  String
-  userAgent  String
-  referrer   String
-  country    String
+  ipAddress  String?
+  userAgent  String?
+  referer   String?
+  country    String?
 
   // relation
   shortURL ShortURL @relation(fields: [shortURLId], references: [id], onDelete: Cascade)

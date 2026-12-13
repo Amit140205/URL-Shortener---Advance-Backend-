@@ -7,7 +7,7 @@ import { IAuthRepository } from "../auth/auth.interface.js";
 import { createShortCode } from "./url.helper.js";
 import { IURLRepository } from "./url.interface.js";
 import { CreateShortURLDTO } from "./url.schema.js";
-import { URLResponseType } from "./url.type.js";
+import { ShortURLCachePayload, URLResponseType } from "./url.type.js";
 
 const MAX_RETRIES = 5;
 
@@ -78,22 +78,26 @@ export class URLService {
     }
 
     async getOriginalURLFromShortCode(shortCode: string): Promise<{
+        shortURLId: string;
         originalURL: string;
     }> {
         const cacheKey = getURLCacheKey(shortCode);
 
-        let originalURL: string | null = null;
+        let raw: string | null = null;
 
         try {
-            originalURL = await getKey(cacheKey);
+            raw = await getKey(cacheKey);
         } catch (error) {
             logger.error(`Failed to GET cache: ${error}`);
         }
 
-        if (originalURL) {
+        if (raw) {
             logger.info("CACHE HIT");
+            const existingCacheValue = JSON.parse(raw) as ShortURLCachePayload;
+
             return {
-                originalURL
+                shortURLId: existingCacheValue.shortURLId,
+                originalURL: existingCacheValue.originalURL
             };
         }
 
@@ -106,17 +110,25 @@ export class URLService {
         }
 
         try {
-            await setKey(cacheKey, shortURL.originalURL, 600); // ttl = 10 mins
+            const cacheValue: ShortURLCachePayload = {
+                shortURLId: shortURL.id,
+                originalURL: shortURL.originalURL
+            };
+
+            await setKey(cacheKey, JSON.stringify(cacheValue), 600); // ttl = 10 mins
         } catch (error) {
             logger.error(`Failed to SET cache: ${error}`);
         }
 
         return {
+            shortURLId: shortURL.id,
             originalURL: shortURL.originalURL
         };
     }
 
-    async updateShortURL(user: JWTPayload, oldShortCode: string) {
+    async updateShortURL(user: JWTPayload, oldShortCode: string): Promise<{
+        shortCode: string;
+    }> {
         const { userId, sessionId } = user;
 
         const existingUser = await this.authRepo.findUserByUserIdAndSessionId(userId, sessionId);
