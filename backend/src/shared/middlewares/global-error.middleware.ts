@@ -17,7 +17,7 @@ export const globalErrorHandler = (err: Error & Partial<AppError>, _req: Request
         stack
     });
 
-    if (env.NODE_ENV === "DEVELOPMENT") {
+    if (env.NODE_ENV === "development") {
         return res.status(statusCode).json({
             success: false,
             status,

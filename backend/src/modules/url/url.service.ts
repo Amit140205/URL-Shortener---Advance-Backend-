@@ -4,7 +4,7 @@ import { AppError } from "../../shared/errors/AppError.js";
 import { deleteKey, getKey, getURLCacheKey, setKey } from "../../shared/services/cache/cache.service.js";
 import { JWTPayload } from "../../shared/types/types.js";
 import { IAuthRepository } from "../auth/auth.interface.js";
-import { createShortCode } from "./url.helper.js";
+import { createShortCode, parseURL } from "./url.helper.js";
 import { IURLRepository } from "./url.interface.js";
 import { CreateShortURLDTO } from "./url.schema.js";
 import { ShortURLCachePayload, URLResponseType } from "./url.type.js";
@@ -52,13 +52,15 @@ export class URLService {
             throw new AppError(401, "Invalid or expired session");
         }
 
+        const normalizedURL = parseURL(data.originalURL);
+
         for (let i = 0; i < MAX_RETRIES; i++) {
             const shortCode = createShortCode();
 
             try {
                 const result = await this.urlRepo.createShortURL({
                     userId: userId,
-                    originalURL: data.originalURL,
+                    originalURL: normalizedURL,
                     shortCode
                 });
 

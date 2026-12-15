@@ -1,5 +1,6 @@
 import { env } from "../../config/env.config.js";
 import { customAlphabet } from "nanoid";
+import { AppError } from "../../shared/errors/AppError.js";
 // import crypto from "crypto";
 // import { nanoid } from "nanoid";
 
@@ -11,6 +12,10 @@ import { customAlphabet } from "nanoid";
 
 const characters = env.SHORT_CODE_CHARACTERS;
 const length = env.SHORT_CODE_LENGTH || 8;
+
+let allowedProtocols = new Set(
+    env.NODE_ENV === "development" ? ["https:", "http:"] : ["https:"]
+);
 
 // using nanoid
 const createId = customAlphabet(
@@ -35,4 +40,24 @@ export const createShortCode = (): string => {
 
     // or better version
     return createId();
+};
+
+export const parseURL = (originalURL: string): string => {
+    let parsedURL: URL;
+
+    try {
+        parsedURL = new URL(originalURL);
+    } catch (error) {
+        throw new AppError(400, "Invalid URL");
+    }
+
+    if (!allowedProtocols.has(parsedURL.protocol)) {
+        throw new AppError(400, "Invalid URL");
+    }
+
+    if (env.NODE_ENV === "production" && parsedURL.hostname === "localhost") {
+        throw new AppError(400, "Invalid URL");
+    }
+
+    return parsedURL.href;
 };

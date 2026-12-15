@@ -7,7 +7,7 @@ export const setCookie = (res: Response, refreshToken: string): void => {
         refreshToken,
         {
             httpOnly: true,
-            secure: env.NODE_ENV === "PRODUCTION",
+            secure: env.NODE_ENV === "production",
             sameSite: "lax",
             maxAge: 7 * 24 * 60 * 60 * 1000,
             path: "/api/v1/auth/refresh-token"
@@ -20,7 +20,7 @@ export const clearCookie = (res: Response) => {
         "refreshToken",
         {
             httpOnly: true,
-            secure: env.NODE_ENV === "PRODUCTION",
+            secure: env.NODE_ENV === "production",
             sameSite: "lax"
         }
     );

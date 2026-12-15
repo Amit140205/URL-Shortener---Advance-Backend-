@@ -3,6 +3,7 @@ import { env } from "./config/env.config.js";
 import { logger } from "./config/logger.config.js";
 import prisma from "./config/prisma.config.js";
 import { redis } from "./config/redis.config.js";
+import { analyticsWorker } from "./shared/services/workers/analytics.worker.js";
 
 const PORT = env.PORT;
 
@@ -10,7 +11,7 @@ let server: ReturnType<typeof app.listen>;
 
 const startServer = async () => {
     try {
-        await redis.connect();
+        await redis.ping();
 
         server = app.listen(PORT, () => {
             logger.info(`Server running on port ${PORT}`);
@@ -43,7 +44,8 @@ const gracefulShutdown = async (signal: string) => {
         try {
             await Promise.allSettled([
                 prisma.$disconnect(),
-                redis.quit()
+                redis.quit(),
+                analyticsWorker.close()
             ]);
 
             logger.info("Database disconnected");

@@ -8,9 +8,9 @@ import { z } from "zod";
 
 const envSchema = z.object({
     NODE_ENV: z.enum([
-        "DEVELOPMENT",
-        "PRODUCTION",
-        "TEST"
+        "development",
+        "production",
+        "test"
     ]),
     PORT: z.coerce.number(),
     FRONTEND_URL: z.url(),
