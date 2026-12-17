@@ -15,6 +15,7 @@ export const analyticsWorker = new Worker(
             // });
 
             await analyticsService.recordClick(job.data);
+            
             return;
         }
     },
@@ -67,4 +68,4 @@ analyticsWorker.on("failed", async (job, error) => {
 
 analyticsWorker.on("error", (error) => {
     logger.error(`Analytics worker error: ${error}`);
-})
+});

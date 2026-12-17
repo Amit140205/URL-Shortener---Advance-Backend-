@@ -5,7 +5,7 @@ import { CreateClickAnalyticsType } from "./analytics.type.js";
 
 export class AnalyticsRepository implements IAnalyticsRepository {
     async createClickAnalytics(data: CreateClickAnalyticsType): Promise<void> {
-        measureQuery(
+        await measureQuery(
             "createClickAnalytics",
             () => {
                 return prisma.clickAnalytics.create({

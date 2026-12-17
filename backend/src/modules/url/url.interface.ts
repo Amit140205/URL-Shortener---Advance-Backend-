@@ -6,5 +6,5 @@ export interface IURLRepository {
 
     findByShortCode(shortCode: string): Promise<ShortURL | null>;
 
-    updateShortURL(data: UpdateShortURLType): Promise<any>;
+    updateShortURL(data: UpdateShortURLType): Promise<boolean>;
 }

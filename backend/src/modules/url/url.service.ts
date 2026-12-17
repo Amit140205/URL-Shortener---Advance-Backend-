@@ -123,7 +123,7 @@ export class URLService {
                 originalURL: shortURL.originalURL
             };
 
-            await setKey(cacheKey, JSON.stringify(cacheValue), 600); // ttl = 10 mins
+            await setKey(cacheKey, JSON.stringify(cacheValue), 300); // ttl = 5 mins
         } catch (error) {
             logger.error(`Failed to SET cache: ${error}`);
         }

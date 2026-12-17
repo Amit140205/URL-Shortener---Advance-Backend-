@@ -3,7 +3,6 @@ import { env } from "./config/env.config.js";
 import { logger } from "./config/logger.config.js";
 import prisma from "./config/prisma.config.js";
 import { redis } from "./config/redis.config.js";
-import { analyticsWorker } from "./shared/services/workers/analytics.worker.js";
 
 const PORT = env.PORT;
 
@@ -44,8 +43,7 @@ const gracefulShutdown = async (signal: string) => {
         try {
             await Promise.allSettled([
                 prisma.$disconnect(),
-                redis.quit(),
-                analyticsWorker.close()
+                redis.quit()
             ]);
 
             logger.info("Database disconnected");

@@ -15,6 +15,7 @@ export const measureQuery = async<T>(
         logger.info({
             event: "DB_QUERY",
             operation,
+            pid: process.pid,
             duration: `${Number(duration.toFixed(2))}ms`
         });
 

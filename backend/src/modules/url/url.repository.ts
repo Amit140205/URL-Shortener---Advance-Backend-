@@ -54,7 +54,7 @@ export class URLRepository implements IURLRepository {
         // });
     }
 
-    async updateShortURL(data: UpdateShortURLType): Promise<any> {
+    async updateShortURL(data: UpdateShortURLType): Promise<boolean> {
         return measureQuery(
             "updateShortURL",
             async () => {
