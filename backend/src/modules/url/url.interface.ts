@@ -7,4 +7,6 @@ export interface IURLRepository {
     findByShortCode(shortCode: string): Promise<ShortURL | null>;
 
     updateShortURL(data: UpdateShortURLType): Promise<boolean>;
+
+    getTopURLs(limit: number): Promise<ShortURL[]>;
 }

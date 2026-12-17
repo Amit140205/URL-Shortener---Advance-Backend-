@@ -83,4 +83,18 @@ export class URLRepository implements IURLRepository {
 
         // return shortURL.count === 1;
     }
+
+    async getTopURLs(limit: number): Promise<ShortURL[]> {
+        return measureQuery(
+            "getTopURLs",
+            () => {
+                return prisma.shortURL.findMany({
+                    take: limit,
+                    orderBy: {
+                        clickCount: "desc"
+                    }
+                });
+            }
+        );
+    }
 }

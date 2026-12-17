@@ -8,9 +8,26 @@ export class AnalyticsRepository implements IAnalyticsRepository {
         await measureQuery(
             "createClickAnalytics",
             () => {
-                return prisma.clickAnalytics.create({
-                    data
-                });
+                // batch processing
+                return prisma.$transaction([
+                    prisma.shortURL.updateMany({
+                        where: {
+                            id: data.shortURLId
+                        },
+                        data: {
+                            clickCount: {
+                                increment: 1
+                            }
+                        }
+                    }),
+
+                    prisma.clickAnalytics.create({
+                        data
+                    })
+                ]);
+                // return prisma.clickAnalytics.create({
+                //     data
+                // });
             }
         );
     }
