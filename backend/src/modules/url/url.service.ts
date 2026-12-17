@@ -94,7 +94,10 @@ export class URLService {
         }
 
         if (raw) {
-            logger.info("CACHE HIT");
+            logger.info({
+                event: "CACHE_HIT",
+                cacheKey
+            });
             const existingCacheValue = JSON.parse(raw) as ShortURLCachePayload;
 
             return {
@@ -103,7 +106,10 @@ export class URLService {
             };
         }
 
-        logger.info("CACHE MISS");
+        logger.info({
+            event: "CACHE_MISS",
+            cacheKey
+        });
 
         const shortURL = await this.urlRepo.findByShortCode(shortCode);
 

@@ -29,7 +29,7 @@ class RateLimiter {
         keyGenerator: generateIpKey
     });
 
-    // login (sliding window rate limiting)
+    // login (sliding window rate limiting based on IP Address)
     public loginSlidingWindowRateLimiter = createSlidingWindowRateLimiter({
         windowMs: 15 * 60 * 1000,
         max: 5,
