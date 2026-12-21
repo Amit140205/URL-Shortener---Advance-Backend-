@@ -1,6 +1,7 @@
 import { Prisma } from "../../../generated/prisma/index.js";
 import { logger } from "../../config/logger.config.js";
 import { AppError } from "../../shared/errors/AppError.js";
+import { BloomFilterService } from "../../shared/services/bloom-filter/bloom-filter.service.js";
 import { deleteKey, getKey, getURLCacheKey, setKey } from "../../shared/services/cache/cache.service.js";
 import { JWTPayload } from "../../shared/types/types.js";
 import { IAuthRepository } from "../auth/auth.interface.js";
@@ -12,7 +13,10 @@ import { ShortURLCachePayload, URLResponseType } from "./url.type.js";
 const MAX_RETRIES = 5;
 
 export class URLService {
-    constructor(private urlRepo: IURLRepository, private authRepo: IAuthRepository) { }
+    constructor(
+        private urlRepo: IURLRepository,
+        private authRepo: IAuthRepository,
+        private bloomFilterService: BloomFilterService) { }
 
     async createShortURL(user: JWTPayload, data: CreateShortURLDTO): Promise<{
         shortURL: URLResponseType;
@@ -58,6 +62,16 @@ export class URLService {
             const shortCode = createShortCode();
 
             try {
+                // first add in bloom filter
+                // second add in db
+
+                // this ordering is safe because, if any error occurs while adding to bloom filter, it throws an error 
+                // and db never saves that shortCode, but alternate ordering scenario can create inconsistent state problem
+                // where shortCode present in db but not present in bloom filter
+
+                // add shortCode to bloom filter
+                await this.bloomFilterService.addToBloomFilter(shortCode);
+
                 const result = await this.urlRepo.createShortURL({
                     userId: userId,
                     originalURL: normalizedURL,
@@ -83,6 +97,25 @@ export class URLService {
         shortURLId: string;
         originalURL: string;
     }> {
+        // first check whether present in bloom filter or not
+        const maybeExist = await this.bloomFilterService.maybeExistInBloomFilter(shortCode);
+
+        if (!maybeExist) {
+            logger.info({
+                event: "BLOOM_FILTER_NEGETIVE",
+                shortCode
+            });
+
+            throw new AppError(404, "Short url not found");
+        }
+
+        logger.info({
+            event: "BLOOM_FILTER_POSITIVE",
+            shortCode
+        });
+
+        // after bloom-filter check then implement cache-aside pattern
+
         const cacheKey = getURLCacheKey(shortCode);
 
         let raw: string | null = null;
@@ -114,6 +147,10 @@ export class URLService {
         const shortURL = await this.urlRepo.findByShortCode(shortCode);
 
         if (!shortURL) {
+            logger.warn({
+                event: "BLOOM_FILTER_FALSE_POSITIVE",
+                shortCode 
+            });
             throw new AppError(404, "Short URL not found");
         }
 

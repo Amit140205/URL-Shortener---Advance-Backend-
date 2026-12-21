@@ -3,6 +3,7 @@ import { env } from "./config/env.config.js";
 import { logger } from "./config/logger.config.js";
 import prisma from "./config/prisma.config.js";
 import { redis } from "./config/redis.config.js";
+import { bloomFilterService } from "./shared/services/bloom-filter/bloom-filter.service.js";
 
 const PORT = env.PORT;
 
@@ -11,6 +12,9 @@ let server: ReturnType<typeof app.listen>;
 const startServer = async () => {
     try {
         await redis.ping();
+
+        // initialize bloom filter
+        await bloomFilterService.initializeBloomFilter();
 
         server = app.listen(PORT, () => {
             logger.info(`Server running on port ${PORT}`);
