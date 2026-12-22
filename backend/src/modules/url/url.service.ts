@@ -1,8 +1,10 @@
 import { Prisma } from "../../../generated/prisma/index.js";
 import { logger } from "../../config/logger.config.js";
+import { MUTEX_LOCK_TTL_SECONDS } from "../../shared/constants/mutex-lock.constants.js";
 import { AppError } from "../../shared/errors/AppError.js";
 import { BloomFilterService } from "../../shared/services/bloom-filter/bloom-filter.service.js";
 import { deleteKey, getKey, getURLCacheKey, setKey } from "../../shared/services/cache/cache.service.js";
+import { MutexLockService } from "../../shared/services/mutex-lock/mutex-lock.service.js";
 import { JWTPayload } from "../../shared/types/types.js";
 import { IAuthRepository } from "../auth/auth.interface.js";
 import { createShortCode, parseURL } from "./url.helper.js";
@@ -16,7 +18,9 @@ export class URLService {
     constructor(
         private urlRepo: IURLRepository,
         private authRepo: IAuthRepository,
-        private bloomFilterService: BloomFilterService) { }
+        private bloomFilterService: BloomFilterService,
+        private mutexLockService: MutexLockService
+    ) { }
 
     async createShortURL(user: JWTPayload, data: CreateShortURLDTO): Promise<{
         shortURL: URLResponseType;
@@ -144,31 +148,90 @@ export class URLService {
             cacheKey
         });
 
-        const shortURL = await this.urlRepo.findByShortCode(shortCode);
+        // acquire distributed lock
+        const lock = await this.mutexLockService.acquireLock(shortCode);
 
-        if (!shortURL) {
-            logger.warn({
-                event: "BLOOM_FILTER_FALSE_POSITIVE",
-                shortCode 
+        if (!lock.acquired) {
+            logger.info({
+                event: "CACHE_REBUILD_IN_PROGRESS",
+                shortCode
             });
-            throw new AppError(404, "Short URL not found");
+
+            // wait for 10 secs
+            await new Promise((resolve) => setTimeout(resolve, MUTEX_LOCK_TTL_SECONDS * 1000));
+
+            // check again in redis
+            let cachedAgain: string | null = null;
+
+            try {
+                cachedAgain = await getKey(cacheKey);
+            } catch (error) {
+                logger.error(`Failed to GET cache: ${error}`);
+            }
+
+            if (cachedAgain) {
+                logger.info({
+                    event: "CACHE_HIT_AFTER_WAIT",
+                    shortCode
+                });
+
+                const { shortURLId, originalURL } = JSON.parse(cachedAgain) as ShortURLCachePayload;
+
+                return {
+                    shortURLId,
+                    originalURL
+                };
+            }
+
+            logger.warn({
+                event: "CACHE_REBUILD_TIMEOUT",
+                shortCode
+            });
+
+            throw new AppError(503, "Please retry shortly");
         }
 
+        logger.info({
+            event: "MUTEX_LOCK_ACQUIRED",
+            shortCode
+        });
+        // read from postgreSql and release distributed lock 
         try {
-            const cacheValue: ShortURLCachePayload = {
+            const shortURL = await this.urlRepo.findByShortCode(shortCode);
+
+            if (!shortURL) {
+                logger.warn({
+                    event: "BLOOM_FILTER_FALSE_POSITIVE",
+                    shortCode
+                });
+
+                throw new AppError(404, "Short URL not found");
+            }
+
+            try {
+                const cacheValue: ShortURLCachePayload = {
+                    shortURLId: shortURL.id,
+                    originalURL: shortURL.originalURL
+                };
+
+                await setKey(cacheKey, JSON.stringify(cacheValue), 300); // ttl = 5 mins
+            } catch (error) {
+                logger.error(`Failed to SET cache: ${error}`);
+            }
+
+            return {
                 shortURLId: shortURL.id,
                 originalURL: shortURL.originalURL
             };
+        } finally {
+            // release lock
+            await this.mutexLockService.releaseLock(shortCode, lock.lockId as string);
 
-            await setKey(cacheKey, JSON.stringify(cacheValue), 300); // ttl = 5 mins
-        } catch (error) {
-            logger.error(`Failed to SET cache: ${error}`);
+            logger.info({
+                event: "MUTEX_LOCK_RELEASED",
+                shortCode
+            });
         }
-
-        return {
-            shortURLId: shortURL.id,
-            originalURL: shortURL.originalURL
-        };
     }
 
     async updateShortURL(user: JWTPayload, oldShortCode: string): Promise<{
