@@ -84,8 +84,9 @@ model ClickAnalytics {
   shortURL ShortURL @relation(fields: [shortURLId], references: [id], onDelete: Cascade)
 
   // index
-  @@index([shortURLId])
-  @@index([clickedAt])
+  // @@index([shortURLId])
+  // @@index([clickedAt])
+  @@index([shortURLId, clickedAt])
   // map
   @@map("click_analytics")
 }
