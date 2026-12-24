@@ -1,6 +1,6 @@
 import express from "express";
 import { validate } from "../../shared/middlewares/validate.middleware.js";
-import { createShortURLSchema, shortCodeParamsSchema } from "./url.schema.js";
+import { createShortURLSchema, getShortURLsByUserIdSchema, shortCodeParamsSchema } from "./url.schema.js";
 import { urlController } from "./url.controller.js";
 import { authenticationMiddleware } from "../../shared/middlewares/authentication.middleware.js";
 import { rateLimiter } from "../../shared/middlewares/rate-limiter.middleware.js";
@@ -26,6 +26,12 @@ router.route("/update-shortURL/:shortCode").patch(
     rateLimiter.shortURLUserIdRateLimiter,
     validate(shortCodeParamsSchema, "params"),
     urlController.updateShortURLController
+);
+
+router.route("/").get(
+    authenticationMiddleware,
+    validate(getShortURLsByUserIdSchema, "query"),
+    urlController.getShortURLsByUserIdController
 );
 
 export default router;

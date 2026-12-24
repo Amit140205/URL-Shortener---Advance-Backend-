@@ -1,7 +1,8 @@
-import { ShortURL } from "../../../generated/prisma/index.js";
+import { Prisma, ShortURL } from "../../../generated/prisma/index.js";
 import prisma from "../../config/prisma.config.js";
 import { measureQuery } from "../../shared/utils/measureQuery.js";
 import { IURLRepository } from "./url.interface.js";
+import { GetShortURLsByUserIdDTO } from "./url.schema.js";
 import { CreateShortURLType, UpdateShortURLType, URLResponseType } from "./url.type.js";
 
 export class URLRepository implements IURLRepository {
@@ -94,6 +95,54 @@ export class URLRepository implements IURLRepository {
                         clickCount: "desc"
                     }
                 });
+            }
+        );
+    }
+
+    async findShortURLsByUserId(userId: string, filters: GetShortURLsByUserIdDTO): Promise<{
+        shortURLs: ShortURL[],
+        nextCursor: string | null,
+        hasNext: boolean;
+    }> {
+        return measureQuery(
+            "findShortURLsByUserId",
+            async () => {
+                const { limit, cursor, sortBy } = filters;
+                const appliedLimit = limit || 5;
+
+                let orderBy: Prisma.ShortURLOrderByWithRelationInput[] = sortBy === "oldest" ?
+                    [
+                        { createdAt: "asc" },
+                        { id: "asc" }
+                    ] :
+                    [
+                        { createdAt: "desc" },
+                        { id: "desc" }
+                    ];
+
+                const shortURLs = await prisma.shortURL.findMany({
+                    where: {
+                        userId,
+                    },
+                    take: appliedLimit + 1,
+                    skip: cursor ? 1 : 0,
+                    cursor: cursor ? { id: cursor } : undefined,
+                    orderBy
+                });
+
+                const hasNext = shortURLs.length > appliedLimit;
+                let nextCursor: string | null = null;
+
+                if (hasNext) {
+                    shortURLs.pop();
+                    nextCursor = shortURLs[appliedLimit - 1].id;
+                }
+
+                return {
+                    shortURLs,
+                    nextCursor,
+                    hasNext
+                };
             }
         );
     }

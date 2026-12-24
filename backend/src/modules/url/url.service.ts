@@ -9,7 +9,7 @@ import { JWTPayload } from "../../shared/types/types.js";
 import { IAuthRepository } from "../auth/auth.interface.js";
 import { createShortCode, parseURL } from "./url.helper.js";
 import { IURLRepository } from "./url.interface.js";
-import { CreateShortURLDTO } from "./url.schema.js";
+import { CreateShortURLDTO, GetShortURLsByUserIdDTO } from "./url.schema.js";
 import { ShortURLCachePayload, URLResponseType } from "./url.type.js";
 
 const MAX_RETRIES = 5;
@@ -279,5 +279,10 @@ export class URLService {
             }
         }
         throw new AppError(409, "Unable to update short code. Please try again");
+    }
+
+    async getShortURLsByUserId(userId: string, filters: GetShortURLsByUserIdDTO) {
+        const result = await this.urlRepo.findShortURLsByUserId(userId, filters);
+        return result;
     }
 }

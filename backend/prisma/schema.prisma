@@ -67,6 +67,7 @@ model ShortURL {
 
   // index
   // @@index([shortCode]) // as shortCode is unique, creating index on that field is not required
+  @@index([userId, createdAt, id])
   // map
   @@map("short_urls") // gives a different table name in the actual database than its model name in our Prisma code.
 }

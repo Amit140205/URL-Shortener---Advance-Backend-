@@ -20,4 +20,13 @@ export const shortCodeParamsSchema = z.object({
         .length(env.SHORT_CODE_LENGTH)
 });
 
+export const getShortURLsByUserIdSchema = z.object({
+    limit: z.coerce.number()
+        .min(1, "limit must be atleast one")
+        .max(10, "limit can not be more than 10").optional(),
+    cursor: z.cuid2().optional(),
+    sortBy: z.enum(["latest", "oldest"]).optional()
+});
+
 export type CreateShortURLDTO = z.infer<typeof createShortURLSchema>;
+export type GetShortURLsByUserIdDTO = z.infer<typeof getShortURLsByUserIdSchema>;

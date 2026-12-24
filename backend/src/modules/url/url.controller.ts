@@ -9,6 +9,7 @@ import { JWTPayload } from "../../shared/types/types.js";
 // import { AnalyticsService } from "../analytics/analytics.service.js";
 import { analyticsQueue } from "../../shared/services/queues/analytics.queue.js";
 import { logger } from "../../config/logger.config.js";
+import { GetShortURLsByUserIdDTO } from "./url.schema.js";
 
 class URLController {
 
@@ -83,6 +84,26 @@ class URLController {
             success: true,
             message: "ShortURL updated successfully",
             data: result
+        });
+    });
+
+    getShortURLsByUserIdController = catchAsync(async (req: Request, res: Response) => {
+        const { user } = req;
+        const result = await this.urlService.getShortURLsByUserId(
+            user?.userId as string,
+            res.locals.validated as GetShortURLsByUserIdDTO
+        );
+
+        sendResponse(res, 200, {
+            success: true,
+            message: "User shortURLs fetched successfully",
+            data: {
+                shortURLs: result.shortURLs,
+                metadata: {
+                    nextCursor: result.nextCursor,
+                    hasNext: result.hasNext
+                }
+            }
         });
     });
 }
