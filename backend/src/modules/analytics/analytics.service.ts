@@ -1,4 +1,5 @@
 import { IAnalyticsRepository } from "./analytics.interface.js";
+import { GetUrlAnalyticsQueryDTO } from "./analytics.schema.js";
 
 export class AnalyticsService {
     constructor(
@@ -12,5 +13,11 @@ export class AnalyticsService {
         referer?: string;
     }): Promise<void> {
         await this.analyticsRepo.createClickAnalytics(data);
+    }
+
+    async getUrlAnalytics(userId: string, shortUrlId: string, filters: GetUrlAnalyticsQueryDTO) {
+        const result = await this.analyticsRepo.findUrlAnalytics(userId, shortUrlId, filters);
+
+        return result;
     }
 }

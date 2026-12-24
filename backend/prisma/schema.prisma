@@ -87,7 +87,7 @@ model ClickAnalytics {
   // index
   // @@index([shortURLId])
   // @@index([clickedAt])
-  @@index([shortURLId, clickedAt])
+  @@index([shortURLId, clickedAt, id])
   // map
   @@map("click_analytics")
 }

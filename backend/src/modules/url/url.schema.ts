@@ -26,7 +26,7 @@ export const getShortURLsByUserIdSchema = z.object({
         .max(10, "limit can not be more than 10").optional(),
     cursor: z.cuid2().optional(),
     sortBy: z.enum(["latest", "oldest"]).optional()
-});
+}).strict();
 
 export type CreateShortURLDTO = z.infer<typeof createShortURLSchema>;
 export type GetShortURLsByUserIdDTO = z.infer<typeof getShortURLsByUserIdSchema>;

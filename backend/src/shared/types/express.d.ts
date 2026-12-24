@@ -1,5 +1,3 @@
-import { GetShortURLsByUserIdDTO } from "../../modules/url/url.schema.ts";
-
 declare global {
     namespace Express {
         interface Request {
@@ -10,7 +8,7 @@ declare global {
         }
 
         interface Locals {
-            validated?: GetShortURLsByUserIdDTO;
+            validated?: unknown;
         }
     }
 }
