@@ -6,7 +6,7 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "worker": "tsx src/starter.worker.ts",
+    "worker:start": "node dist/starter.worker.js",
     "worker:dev": "tsx watch src/starter.worker.ts",
     "db:migrate": "npx prisma migrate dev --name init",
     "db:generate": "npx prisma generate"
@@ -19,7 +19,6 @@
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
-    "@types/bcrypt": "^6.0.0",
     "bcrypt": "^6.0.0",
     "bullmq": "^6.7.14",
     "cookie-parser": "^1.4.7",
@@ -39,6 +38,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
     "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.19",
     "@types/dotenv": "^6.1.1",

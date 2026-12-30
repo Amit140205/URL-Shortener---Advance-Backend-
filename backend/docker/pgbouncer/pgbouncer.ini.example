@@ -1,0 +1,29 @@
+[databases]
+URLShortener_AdvanceBackend = host=host.docker.internal port=5432 dbname=<db_name> user=<db_user> password=<db_password>
+
+[pgbouncer] 
+
+listen_addr = 0.0.0.0
+listen_port = 5432
+
+auth_type = plain
+auth_file = /etc/pgbouncer/userlist.txt
+
+pool_mode = transaction
+
+; total number of incoming client connections (active + waiting)
+max_client_conn = 1000 
+default_pool_size = 10
+reserve_pool_size = 2
+reserve_pool_timeout = 5
+
+; closes a connection if it is unused for 60 seconds
+server_idle_timeout = 60 
+; closes a connection once it reaches 1 hour of total age — even if it has been busy the whole time
+server_lifetime = 3600 
+
+; for testing only enable them
+; log_connections = 1 
+; log_disconnections = 1
+
+admin_users = <db_user>

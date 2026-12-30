@@ -7,7 +7,7 @@ const connectionString = `${env.DB_URL}`;
 
 const pool = new Pool({
     connectionString,
-    max: 20, // connection_limit (default: 10secs)
+    max: 20, // connection_limit (default: 10)
     idleTimeoutMillis: 20000, // Close idle connections after 20secs (default: 10secs)
     connectionTimeoutMillis: 30000 // pool_timeout (default: 10secs)
 });

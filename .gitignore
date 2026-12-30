@@ -1,2 +1,5 @@
-backend/node_modules
-backend/.env
+/backend/node_modules
+/backend/.env
+/backend/generated/prisma
+/backend/docker/pgbouncer/pgbouncer.ini
+/backend/docker/pgbouncer/userlist.txt

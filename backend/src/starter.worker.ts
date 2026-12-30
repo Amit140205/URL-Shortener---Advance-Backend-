@@ -20,7 +20,7 @@ try {
     );
 } catch (error) {
     logger.error({
-        event: "CACHE_WORMER_QUEUE_SETUP",
+        event: "CACHE_WORMER_QUEUE_SETUP_ERROR",
         error: error instanceof Error ? error.message : "unknown error"
     });
 }
