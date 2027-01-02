@@ -24,6 +24,9 @@ app.use(cors({
     methods: ["GET", "POST", "PATCH", "DELETE"]
 }));
 
+// request logger
+app.use(requestLogger);
+
 // healthcheck
 app.get("/health-check", (_req: Request, res: Response) => {
     sendResponse(res, 200, {
@@ -41,8 +44,6 @@ import { rateLimiter } from "./shared/middlewares/rate-limiter.middleware.js";
 // global-rate-limiter
 app.use(rateLimiter.globalRateLimiter);
 
-// request logger
-app.use(requestLogger);
 
 // limited payload
 app.use(express.json({ limit: "10kb" }));
