@@ -1,11 +1,10 @@
-import express, { Request, Response } from "express";
+import express from "express";
 import helmet from "helmet";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import { requestLogger } from "./shared/middlewares/request-logger.middleware.js";
 import { env } from "./config/env.config.js";
 import { globalErrorHandler } from "./shared/middlewares/global-error.middleware.js";
-import { sendResponse } from "./shared/utils/sendResponse.js";
 
 export const app = express();
 
@@ -28,17 +27,21 @@ app.use(cors({
 app.use(requestLogger);
 
 // healthcheck
-app.get("/health-check", (_req: Request, res: Response) => {
-    sendResponse(res, 200, {
-        success: true,
-        message: "Server is healthy",
-        data: {
-            uptime: `${Math.floor(process.uptime())}secs`,
-            timestamp: new Date(Date.now())
-        }
-    });
-});
+// app.get("/health-check", (_req: Request, res: Response) => {
+//     sendResponse(res, 200, {
+//         success: true,
+//         message: "Server is healthy",
+//         data: {
+//             uptime: `${Math.floor(process.uptime())}secs`,
+//             timestamp: new Date(Date.now())
+//         }
+//     });
+// });
 
+// production grade health check route
+import healthRouter from "./modules/health-check/health-check.route.js";
+
+app.use("/health-check", healthRouter);
 
 import { rateLimiter } from "./shared/middlewares/rate-limiter.middleware.js";
 // global-rate-limiter
